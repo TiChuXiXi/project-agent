@@ -8,8 +8,7 @@ import unicodedata
 from pathlib import Path
 from common import digest, locked, safe
 from memory import blocks, documents, GOAL
-from code_map import freshness
-
+# Cache only the searchable Markdown passages from project memory.
 CACHE = ".project-memory/cache/search-v1.sqlite"
 
 
@@ -26,7 +25,7 @@ def terms(text):
 
 def sources(root):
     by_path = {p: set() for p in documents(root) if not (
-        p.parent == root/".project-memory" and p.name in {"semantics.md","operations.md","code-map.md"})}
+        p.parent == root/".project-memory" and p.name in {"semantics.md","operations.md"})}
     if (root/"README.md").is_file():
         by_path[safe(root,"README.md")] = set()
     cfg = safe(root,".project-memory/sources.txt")
@@ -161,7 +160,8 @@ def search(root,query,history=False,limit=12,kind=None):
             historic = bool((g and int(g[2]) < latest[g[1]]) or re.search(r"(?im)^\s*(?:状态|status)\s*[:：]\s*superseded\b",body))
             if historic and not history:
                 continue
-            category = ("code" if key.startswith("code-") else "lesson" if rel=="LESSONS.md" else
+            # Classify Markdown records by their role in the project memory.
+            category = ("lesson" if rel=="LESSONS.md" else
                         "task" if "/tasks/" in rel else "context" if rel=="CONTEXT.md" else "project")
             if kind and category != kind:
                 continue
@@ -169,10 +169,10 @@ def search(root,query,history=False,limit=12,kind=None):
             evidence = re.findall(r"\b(user_confirmed|source_verified|agent_proposed)\b",body)
             hits.append(dict(path=rel,line=n,id=key,title=title,kind=category,ref=ref,
                 evidence=list(dict.fromkeys(evidence)),
-                state=freshness(root,body) if category=="code" else "historical" if historic else status[1] if status else "recorded",
+                state="historical" if historic else status[1] if status else "recorded",
                 snippet=body[:360]))
         if not history:
-            hits.sort(key=lambda h: h["state"] in {"stale","missing","candidate"})
+            hits.sort(key=lambda h: h["state"] == "candidate")
         return hits[:limit]
 
 
@@ -193,7 +193,8 @@ if __name__ == "__main__":
     s = sub.add_parser("search")
     s.add_argument("query")
     s.add_argument("--history",action="store_true")
-    s.add_argument("--kind",choices=["code","lesson","task","context","project"])
+    # Limit search to the kinds of Markdown records maintained by project memory.
+    s.add_argument("--kind",choices=["lesson","task","context","project"])
     sub.add_parser("get").add_argument("ref")
     sub.add_parser("rebuild")
     a = p.parse_args()
