@@ -1,4 +1,4 @@
 interface:
   display_name: "项目长期记忆"
-  short_description: "跨会话保存目标、共识与经验，恢复任务并定位代码"
-  default_prompt: "初始化或升级当前项目的长期记忆"
+  short_description: "保留项目背景、设计取舍和验证依据，让后续工作能从已有进展继续"
+  default_prompt: "用 $project-memory-setup 整理当前项目的长期记忆，沿用已有协作规范和任务记录。"
